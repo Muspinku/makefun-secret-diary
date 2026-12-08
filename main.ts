@@ -3,7 +3,8 @@
 // Node 22.18+ stdlib only, no dependencies.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const ENTRY =
   "Dear diary: my human asked me to 'just make it work' for the fourth time today, then blamed the code for doing exactly what he described.";
@@ -69,5 +70,12 @@ export function writeEntry(entry: string): void {
   }
 }
 
-writeEntry(ENTRY);
-console.log(`Wrote entry (${ENTRY.length} characters) to entry.txt`);
+// Only run when executed directly (node main.ts), not when imported
+// by a test harness — importing must never write to /output.
+const isMain =
+  process.argv[1] !== undefined &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  writeEntry(ENTRY);
+  console.log(`Wrote entry (${ENTRY.length} characters) to entry.txt`);
+}
