@@ -31,6 +31,15 @@ export function validateEntry(entry: string): void {
   if (!/[A-Za-z]/.test(entry)) {
     throw new Error("entry must contain at least one letter");
   }
+  if (/[\u0000-\u001F\u007F]/.test(entry)) {
+    throw new Error("entry must not contain control characters");
+  }
+  if (entry.trim().split(/\s+/).length < 2) {
+    throw new Error("entry must be a real line, not a single word");
+  }
+  if (/\s{2,}/.test(entry)) {
+    throw new Error("entry must not contain double spaces");
+  }
 }
 
 /**
@@ -47,6 +56,16 @@ export function writeEntry(entry: string): void {
   const roundTrip = readFileSync(outPath, "utf8");
   if (roundTrip !== entry) {
     throw new Error("round-trip check failed: entry.txt does not match the entry");
+  }
+  const writtenBytes = Buffer.byteLength(roundTrip, "utf8");
+  const expectedBytes = Buffer.byteLength(entry, "utf8");
+  if (writtenBytes !== expectedBytes) {
+    throw new Error(
+      `byte-length check failed: wrote ${writtenBytes} bytes, expected ${expectedBytes}`,
+    );
+  }
+  if (entry.length > ENTRY_CAP) {
+    throw new Error("entry exceeds the ENTRY_CAP after write");
   }
 }
 
